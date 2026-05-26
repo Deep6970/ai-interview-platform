@@ -13,10 +13,28 @@ const app = express();
 // Middleware
 app.use(express.json());
 
-// Enable CORS for frontend development
+// Enable CORS dynamically for localhost and Vercel deployments
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
 app.use(cors({
-  origin: [frontendUrl, 'http://localhost:3000', 'http://127.0.0.1:3000'],
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps, postman, or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Allowed patterns: localhost, 127.0.0.1, or any vercel.app domain
+    const allowedPatterns = [
+      /^http:\/\/localhost:\d+$/,
+      /^http:\/\/127\.0\.0\.1:\d+$/,
+      /\.vercel\.app$/ // Matches any vercel subdomains and preview URLs
+    ];
+    
+    const isAllowed = allowedPatterns.some(pattern => pattern.test(origin)) || origin === frontendUrl;
+    
+    if (isAllowed) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true
 }));
 
